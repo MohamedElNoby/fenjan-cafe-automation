@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fenjan Café | AI Order-by-DM Automation (n8n)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0f0c0a;
+      --surface: #181310;
+      --surface-2: #221b16;
+      --border: #332820;
+      --text: #f6efe9;
+      --muted: #b5a699;
+      --accent: #d97736;
+      --accent-soft: rgba(217, 119, 54, 0.14);
+      --green: #22c55e;
+      --blue: #38bdf8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+
+    /* Header */
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(15, 12, 10, 0.85);
+      backdrop-filter: blur(12px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .nav {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      height: 68px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+    }
+    .brand span.ar { font-family: 'Cairo', sans-serif; color: var(--accent); font-weight: 700; }
+    .nav-links { display: flex; gap: 20px; align-items: center; }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 0.92rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--text); }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 10px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn-outline { border-color: var(--border); background: var(--surface); color: var(--text); }
+    .btn-outline:hover { border-color: var(--accent); }
+
+    /* Hero */
+    .hero {
+      padding: 72px 0 56px;
+      text-align: center;
+      background: radial-gradient(circle at top, rgba(217, 119, 54, 0.16), transparent 60%);
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      border: 1px solid rgba(217, 119, 54, 0.35);
+      color: #f3a66e;
+      font-size: 0.84rem;
+      font-weight: 600;
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-size: clamp(2.1rem, 4.5vw, 3.4rem);
+      font-weight: 800;
+      line-height: 1.15;
+      margin-bottom: 16px;
+      letter-spacing: -0.02em;
+    }
+    .hero p {
+      max-width: 680px;
+      margin: 0 auto 28px;
+      color: var(--muted);
+      font-size: 1.06rem;
+    }
+    .hero-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 44px; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      max-width: 820px;
+      margin: 0 auto;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+    }
+    .stat-card .num { font-size: 1.65rem; font-weight: 800; color: var(--accent); }
+    .stat-card .lbl { font-size: 0.85rem; color: var(--muted); }
+
+    /* Sections */
+    section { padding: 56px 0; border-top: 1px solid var(--border); }
+    .sec-title { font-size: 1.75rem; font-weight: 800; margin-bottom: 8px; }
+    .sec-sub { color: var(--muted); margin-bottom: 32px; max-width: 680px; }
+
+    /* Interactive Demo */
+    .demo-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 860px) { .demo-grid { grid-template-columns: 1fr; } }
+
+    .chat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      height: 520px;
+    }
+    .chat-header {
+      padding: 14px 18px;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .chat-header .title { display: flex; align-items: center; gap: 10px; font-weight: 700; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+    .chat-messages {
+      flex: 1;
+      padding: 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .msg {
+      max-width: 84%;
+      padding: 11px 15px;
+      border-radius: 14px;
+      font-size: 0.93rem;
+      white-space: pre-line;
+      font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;
+    }
+    .msg.bot { background: var(--surface-2); border: 1px solid var(--border); align-self: flex-start; }
+    .msg.user { background: var(--accent); color: #fff; align-self: flex-end; }
+    .presets {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      background: #14100d;
+    }
+    .preset-btn {
+      white-space: nowrap;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.8rem;
+      cursor: pointer;
+      font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: #f3a66e; }
+    .chat-input {
+      display: flex;
+      border-top: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .chat-input input {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      padding: 14px 16px;
+      font-size: 0.94rem;
+      outline: none;
+      font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;
+    }
+    .chat-input button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 0 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Inspector Panel */
+    .inspector {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+    }
+    .inspector h3 { font-size: 1.05rem; margin-bottom: 12px; }
+    .pipeline-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 18px; }
+    .p-step {
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: all 0.25s;
+    }
+    .p-step.active { border-color: var(--green); background: rgba(34, 197, 94, 0.1); }
+    .badge {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.74rem;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(255,255,255,0.06);
+      color: var(--muted);
+    }
+    pre.json-out {
+      background: #0b0907;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.78rem;
+      color: #e2d6cc;
+      overflow-x: auto;
+      max-height: 220px;
+    }
+
+    /* Architecture Cards */
+    .cards-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+    }
+    .card h3 { font-size: 1.15rem; margin-bottom: 10px; color: #f3a66e; }
+    .card ul { padding-left: 18px; color: var(--muted); font-size: 0.92rem; }
+    .card li { margin-bottom: 6px; }
+
+    /* Menu Table */
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 14px;
+    }
+    .menu-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .menu-item .m-name { font-weight: 600; font-size: 0.93rem; }
+    .menu-item .m-ar { font-family: 'Cairo', sans-serif; font-size: 0.84rem; color: var(--muted); }
+    .menu-item .m-price {
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: var(--accent);
+      font-size: 0.92rem;
+    }
+
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 32px 0;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="container nav">
+      <div class="brand">☕ Fenjan Café <span class="ar">فنجان</span></div>
+      <div class="nav-links">
+        <a href="#demo">Live Simulator</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#menu">Menu & Rules</a>
+        <a href="https://github.com/MohamedElNoby" target="_blank" class="btn btn-outline">GitHub</a>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container hero">
+      <div class="pill">n8n Automation • Gemini AI • Meta Graph API • Google Sheets</div>
+      <h1>Order-by-DM Coffee Bot for Messenger & Instagram</h1>
+      <p>
+        Customers order naturally in Egyptian Arabic, English, or Franco-Arabic. Gemini parses intent while deterministic JavaScript & Google Sheets enforce real prices, business hours, and live kitchen updates.
+      </p>
+      <div class="hero-actions">
+        <a href="#demo" class="btn btn-primary">Try Interactive Bot Simulator</a>
+        <a href="#architecture" class="btn btn-outline">Explore 42-Node Architecture</a>
+      </div>
+
+      <div class="stats">
+        <div class="stat-card"><div class="num">2</div><div class="lbl">n8n Workflows</div></div>
+        <div class="stat-card"><div class="num">42</div><div class="lbl">Connected Nodes</div></div>
+        <div class="stat-card"><div class="num">5</div><div class="lbl">Google Sheet Tabs</div></div>
+        <div class="stat-card"><div class="num">14</div><div class="lbl">Bilingual Menu Items</div></div>
+      </div>
+    </div>
+
+    <!-- Interactive Simulator -->
+    <section id="demo">
+      <div class="container">
+        <h2 class="sec-title">Interactive DM Simulator</h2>
+        <p class="sec-sub">Test the exact pricing, cart state, and rule engine from <code>Decide Reply</code> right in your browser.</p>
+
+        <div class="demo-grid">
+          <div class="chat-box">
+            <div class="chat-header">
+              <div class="title"><span class="dot"></span> Fenjan Café (Messenger / IG)</div>
+              <button class="preset-btn" onclick="resetSim()">Reset Cart</button>
+            </div>
+            <div class="chat-messages" id="chatMessages">
+              <div class="msg bot" dir="auto">Welcome to Fenjan! ☕ أهلاً بيك في فنجان!
+Try clicking a test message below or type your order in Arabic, English, or Franco.</div>
+            </div>
+            <div class="presets">
+              <button class="preset-btn" onclick="sendPreset('hi')">1. hi</button>
+              <button class="preset-btn" onclick="sendPreset('عايز 2 سبانش لاتيه وكرواسون توصيل')">2. عايز 2 سبانش لاتيه وكرواسون توصيل</button>
+              <button class="preset-btn" onclick="sendPreset('شارع 9 المعادي عمارة 12')">3. شارع 9 المعادي عمارة 12</button>
+              <button class="preset-btn" onclick="sendPreset('تأكيد')">4. تأكيد</button>
+              <button class="preset-btn" onclick="sendPreset('I want 30 basbousa')">5. 30 basbousa (Cap 20)</button>
+              <button class="preset-btn" onclick="sendPreset('do you have pizza?')">6. Unknown item</button>
+            </div>
+            <form class="chat-input" onsubmit="handleForm(event)">
+              <input type="text" id="userInput" placeholder="Type a DM (e.g., 3ayez 2 latte pickup)..." autocomplete="off" />
+              <button type="submit">Send</button>
+            </form>
+          </div>
+
+          <div class="inspector">
+            <h3>Live Execution Trace</h3>
+            <div class="pipeline-steps" id="pipelineSteps">
+              <div class="p-step" data-step="1"><span>1. Meta Webhook Trigger</span><span class="badge">Messenger / IG</span></div>
+              <div class="p-step" data-step="2"><span>2. Read Menu + Find Cart</span><span class="badge">Google Sheets</span></div>
+              <div class="p-step" data-step="3"><span>3. AI Read Order</span><span class="badge">Gemini JSON</span></div>
+              <div class="p-step" data-step="4"><span>4. Decide Reply (Rules & Math)</span><span class="badge">Code Engine</span></div>
+              <div class="p-step" data-step="5"><span>5. Sheet Sync & Telegram Alert</span><span class="badge">Action Route</span></div>
+            </div>
+            <h3 style="margin-top: 10px;">Structured State Output</h3>
+            <pre class="json-out" id="jsonPreview">{
+  "status": "ready",
+  "open_hours": "08:00 - 24:00 Africa/Cairo",
+  "delivery_fee_egp": 25,
+  "max_qty_per_item": 20
+}</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Architecture -->
+    <section id="architecture">
+      <div class="container">
+        <h2 class="sec-title">System Architecture</h2>
+        <p class="sec-sub">Built across two modular n8n workflows backed by a 5-tab Google Sheets database.</p>
+
+        <div class="cards-2">
+          <div class="card">
+            <h3>Workflow 1: Fenjan 1 — DM Orders (21 Nodes)</h3>
+            <ul>
+              <li><strong>Dual Channel Triggers:</strong> Dedicated Messenger and Instagram Graph API webhooks with echo filtering.</li>
+              <li><strong>AI Intent Extraction:</strong> Gemini classifies 8 intents (<code>greeting</code>, <code>menu</code>, <code>order</code>, <code>details</code>, <code>confirm</code>, <code>cancel</code>, <code>question</code>, <code>human</code>).</li>
+              <li><strong>Zero-Hallucination Pricing:</strong> AI never calculates money; <code>Decide Reply</code> maps IDs against the <code>Menu</code> sheet.</li>
+              <li><strong>5-Branch Switch Routing:</strong> Handles <code>confirm</code>, <code>cart</code>, <code>clear</code>, <code>human</code> escalation on Telegram, and <code>reply</code>.</li>
+              <li><strong>Delivery Verification:</strong> <code>Check Delivery</code> inspects Meta HTTP status codes and throws real errors for monitoring.</li>
+            </ul>
+          </div>
+
+          <div class="card">
+            <h3>Workflow 2: Kitchen, Specials & Errors (21 Nodes)</h3>
+            <ul>
+              <li><strong>Flow A — Kitchen Status Form:</strong> Hosted n8n Form (<code>preparing</code>, <code>ready</code>, <code>out_for_delivery</code>, <code>delivered</code>, <code>cancelled</code>) validates order IDs and messages customers in their language.</li>
+              <li><strong>Flow B — 9:00 AM Daily Special:</strong> Scheduled trigger reads <code>Specials</code> (Cairo timezone), publishes to Facebook Page, and logs <code>post_id</code>.</li>
+              <li><strong>Flow C — Global Error Handler:</strong> Captures failures from Fenjan 1, appends diagnostics to the <code>Errors</code> tab, and alerts the team on Telegram.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Menu & Rules -->
+    <section id="menu">
+      <div class="container">
+        <h2 class="sec-title">Live Menu & Guardrails</h2>
+        <p class="sec-sub">All 14 items synced from Google Sheets (<code>Menu</code> tab). Delivery costs 25 EGP; pickup is free; quantity capped at 20 per item.</p>
+        <div class="menu-grid" id="menuGrid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      Fenjan Café n8n Automation Project • Built with n8n, Gemini AI, Meta Graph API, Google Sheets & Telegram
+    </div>
+  </footer>
+
+  <script>
+    const MENU = [
+      { id: 'D01', en: 'Turkish Coffee', ar: 'قهوة تركي', cat: 'Hot drinks', price: 45, keys: ['turkish', 'ahwa', 'قهوة', 'تركي', 'mazboot'] },
+      { id: 'D02', en: 'Espresso', ar: 'اسبريسو', cat: 'Hot drinks', price: 55, keys: ['espresso', 'اسبرسو', 'اسبريسو'] },
+      { id: 'D03', en: 'Cappuccino', ar: 'كابتشينو', cat: 'Hot drinks', price: 75, keys: ['cappuccino', 'capp', 'كابتشينو'] },
+      { id: 'D04', en: 'Spanish Latte', ar: 'سبانش لاتيه', cat: 'Hot drinks', price: 95, keys: ['spanish', 'latte', 'سبانش', 'لاتيه'] },
+      { id: 'D05', en: 'Mint Tea', ar: 'شاي بالنعناع', cat: 'Hot drinks', price: 35, keys: ['tea', 'shai', 'شاي', 'نعناع'] },
+      { id: 'C01', en: 'Iced Caramel Latte', ar: 'آيس كراميل لاتيه', cat: 'Cold drinks', price: 105, keys: ['iced', 'caramel', 'ايس', 'كراميل'] },
+      { id: 'C02', en: 'Karkade (Hibiscus)', ar: 'كركديه', cat: 'Cold drinks', price: 40, keys: ['karkade', 'hibiscus', 'كركديه'] },
+      { id: 'C03', en: 'Fresh Mango Juice', ar: 'عصير مانجو', cat: 'Cold drinks', price: 80, keys: ['mango', 'juice', 'مانجو', 'عصير'] },
+      { id: 'B01', en: 'Cheese Croissant', ar: 'كرواسون جبنة', cat: 'Bakery', price: 65, keys: ['croissant', 'كرواسون'] },
+      { id: 'B02', en: 'Zaatar Manousheh', ar: 'مناقيش زعتر', cat: 'Bakery', price: 55, keys: ['zaatar', 'manousheh', 'زعتر', 'مناقيش'] },
+      { id: 'B03', en: 'Feteer Meshaltet', ar: 'فطير مشلتت', cat: 'Bakery', price: 90, keys: ['feteer', 'فطير', 'مشلتت'] },
+      { id: 'S01', en: 'Konafa Cup', ar: 'كنافة كب', cat: 'Sweets', price: 85, keys: ['konafa', 'kunafa', 'كنافة'] },
+      { id: 'S02', en: 'Basbousa', ar: 'بسبوسة', cat: 'Sweets', price: 50, keys: ['basbousa', 'بسبوسة'] },
+      { id: 'S03', en: 'Chocolate Cookie', ar: 'كوكي شوكولاتة', cat: 'Sweets', price: 40, keys: ['cookie', 'كوكي'] }
+    ];
+
+    const menuGrid = document.getElementById('menuGrid');
+    MENU.forEach(m => {
+      const div = document.createElement('div');
+      div.className = 'menu-item';
+      div.innerHTML = `<div><div class="m-name">${m.id} · ${m.en}</div><div class="m-ar">${m.ar} (${m.cat})</div></div><div class="m-price">${m.price} EGP</div>`;
+      menuGrid.appendChild(div);
+    });
+
+    let state = { cart: [], fulfilment: '', address: '' };
+
+    function resetSim() {
+      state = { cart: [], fulfilment: '', address: '' };
+      document.getElementById('chatMessages').innerHTML = `<div class="msg bot" dir="auto">Cart reset. Send "hi" or type an order! ☕</div>`;
+      document.getElementById('jsonPreview').textContent = JSON.stringify({ action: 'reset', cart: [], total_egp: 0 }, null, 2);
+    }
+
+    function sendPreset(txt) {
+      document.getElementById('userInput').value = txt;
+      processMessage(txt);
+      document.getElementById('userInput').value = '';
+    }
+
+    function handleForm(e) {
+      e.preventDefault();
+      const input = document.getElementById('userInput');
+      const txt = input.value.trim();
+      if (!txt) return;
+      input.value = '';
+      processMessage(txt);
+    }
+
+    function animatePipeline() {
+      const steps = document.querySelectorAll('.p-step');
+      steps.forEach((s, idx) => {
+        s.classList.remove('active');
+        setTimeout(() => s.classList.add('active'), idx * 140);
+      });
+    }
+
+    function processMessage(text) {
+      animatePipeline();
+      const box = document.getElementById('chatMessages');
+      const uDiv = document.createElement('div');
+      uDiv.className = 'msg user';
+      uDiv.dir = 'auto';
+      uDiv.textContent = text;
+      box.appendChild(uDiv);
+
+      const ar = /[\u0600-\u06FF]/.test(text) || /\b(3ayez|عايز|تأكيد|توصيل|منيو)\b/i.test(text);
+      const t = (en, a) => ar ? a : en;
+      const lower = text.toLowerCase();
+      let action = 'reply', reply = '', notes = [];
+
+      if (/^(hi|hello|hey|سلام|اهلا|أهلا|menu|منيو)$/i.test(text.trim())) {
+        const list = MENU.map(m => `• ${ar ? m.ar : m.en} — ${m.price} ${t('EGP', 'ج.م')}`).join('\n');
+        reply = t('Welcome to Fenjan!\n\nFenjan menu (EGP):\n', 'أهلاً بيك في فنجان!\n\nمنيو فنجان (بالجنيه):\n') + list;
+      } else if (/cancel|الغاء|إلغاء|امسح/i.test(lower)) {
+        state = { cart: [], fulfilment: '', address: '' };
+        action = 'clear';
+        reply = t('Done, your cart is cleared.', 'تمام، السلة اتمسحت.');
+      } else if (/confirm|تأكيد|تاكيد|تمام|أكد/i.test(lower)) {
+        if (!state.cart.length) {
+          reply = t('Your cart is empty.', 'السلة فاضية، قولي تحب تطلب إيه.');
+        } else if (!state.fulfilment || (state.fulfilment === 'delivery' && !state.address)) {
+          action = 'cart';
+          reply = !state.fulfilment
+            ? t('Pickup or delivery?', 'استلام من المحل ولا توصيل؟')
+            : t('Please send your delivery address.', 'ابعتلي عنوان التوصيل.');
+        } else {
+          action = 'confirm';
+          const oid = 'F-' + new Date().toISOString().slice(2,10).replace(/-/g,'') + '-K7Q2';
+          reply = t(`Order ${oid} confirmed!\nDelivery to: ${state.address}`, `تم تأكيد طلبك ${oid}!\nالتوصيل على: ${state.address}\nهنبعتلك أول ما يخرج للتوصيل.`);
+          state = { cart: [], fulfilment: '', address: '' };
+        }
+      } else {
+        if (/delivery|توصيل/i.test(lower)) state.fulfilment = 'delivery';
+        if (/pickup|استلام/i.test(lower)) state.fulfilment = 'pickup';
+        if (/شارع|عمارة|street|st\.|maadi|المعادي|giza|الجيزة|nasr/i.test(lower)) state.address = text.trim();
+
+        let matchedAny = false;
+        MENU.forEach(item => {
+          if (item.keys.some(k => lower.includes(k))) {
+            matchedAny = true;
+            const numMatch = text.match(/(\d+)/);
+            let qty = numMatch ? parseInt(numMatch[1], 10) : 1;
+            if (qty > 20) {
+              qty = 20;
+              notes.push(t('Quantity capped at 20 per item.', 'الحد الأقصى 20 قطعة من الصنف الواحد.'));
+            }
+            const ex = state.cart.find(c => c.id === item.id);
+            if (ex) ex.qty = Math.min(20, ex.qty + qty);
+            else state.cart.push({ id: item.id, name: item.en, ar: item.ar, price: item.price, qty });
+          }
+        });
+
+        if (!matchedAny && !state.address && !state.fulfilment) {
+          reply = t('Sorry, that item is not on our menu. Type "menu" to see available items.', 'للأسف الصنف ده مش موجود في المنيو. اكتب "منيو" تشوف الأصناف المتاحة.');
+        } else if (state.cart.length) {
+          action = 'cart';
+          const sub = state.cart.reduce((s, l) => s + l.qty * l.price, 0);
+          const fee = state.fulfilment === 'delivery' ? 25 : 0;
+          const lines = state.cart.map(l => `${l.qty} × ${ar ? l.ar : l.name} — ${l.qty * l.price} ${t('EGP', 'ج.م')}`).join('\n');
+          const next = !state.fulfilment
+            ? t('Pickup or delivery?', 'استلام من المحل ولا توصيل؟')
+            : (state.fulfilment === 'delivery' && !state.address)
+              ? t('Please send your delivery address.', 'ابعتلي عنوان التوصيل.')
+              : t('Reply "confirm" to place your order.', 'اكتب "تأكيد" عشان نبدأ نحضر طلبك.');
+          reply = (notes.length ? notes.join('\n') + '\n\n' : '')
+            + t('Your order:\n', 'طلبك:\n') + lines
+            + (fee ? `\n${t('Delivery', 'التوصيل')} — 25 ${t('EGP', 'ج.م')}` : '')
+            + `\n${t('Total', 'الإجمالي')}: ${sub + fee} ${t('EGP', 'ج.م')}\n\n` + next;
+        }
+      }
+
+      const sub = state.cart.reduce((s, l) => s + l.qty * l.price, 0);
+      const fee = state.fulfilment === 'delivery' ? 25 : 0;
+      document.getElementById('jsonPreview').textContent = JSON.stringify({
+        action,
+        language: ar ? 'ar' : 'en',
+        fulfilment: state.fulfilment || null,
+        address: state.address || null,
+        items: state.cart,
+        subtotal_egp: sub,
+        delivery_egp: fee,
+        total_egp: sub + fee
+      }, null, 2);
+
+      setTimeout(() => {
+        const bDiv = document.createElement('div');
+        bDiv.className = 'msg bot';
+        bDiv.dir = 'auto';
+        bDiv.textContent = reply;
+        box.appendChild(bDiv);
+        box.scrollTop = box.scrollHeight;
+      }, 250);
+    }
+  </script>
+</body>
+</html>
